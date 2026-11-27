@@ -1,0 +1,68 @@
+[
+	{
+		"name": "Xode Parachain",
+		"slug": "xode-polkadot",
+		"family": "Xode Parachain",
+		"network": "mainnet",
+		"kind": "parachain",
+		"relay": "Polkadot",
+		"explorers": [],
+		"rpc": [
+			{ "url": "wss://rakson-ceb-rpc.xode.net", "label": "RakSon CEB RPC 01" },
+			{ "url": "wss://polkadot-rpcnode.xode.net", "label": "RakSon KOR RPC" },
+			{ "url": "wss://polkadot01.xode.net", "label": "RakSon KOR RPC" },
+			{ "url": "wss://rakson-rpc.xode.net", "label": "RakSon KOR RPC" },
+			{ "url": "wss://rakson-ceb-archive.xode.net", "label": "RakSon CEB Archive 01", "archive": true },
+			{ "url": "wss://polkadot-archive-rpcnode.staginglab.info", "label": "RakSon KOR Archive", "archive": true },
+			{ "url": "wss://rakson-archive.xode.net", "label": "RakSon KOR Archive", "archive": true }
+		]
+	},
+	{
+		"name": "Xode Parachain Devnet",
+		"slug": "xode-devnet",
+		"family": "Xode Parachain",
+		"network": "devnet",
+		"kind": "parachain",
+		"relay": null,
+		"explorers": [],
+		"rpc": [
+			{ "url": "wss://devnet02.xode.net" },
+			{ "url": "wss://devnet01.xode.net" }
+		]
+	},
+	{
+		"name": "X1",
+		"slug": "x1-mainnet",
+		"family": "X1",
+		"network": "mainnet",
+		"kind": "solochain",
+		"relay": null,
+		"explorers": [],
+		"rpc": [
+			{ "url": "wss://solochain.xode.net" },
+			{ "url": "wss://solochain-rpc-cebph.xode.net", "label": "CEB PH" },
+			{ "url": "wss://solochain-rpc-kor.xode.net", "label": "KOR" },
+			{ "url": "wss://solochain-archive.xode.net", "label": "Archive", "archive": true }
+		]
+	},
+	{
+		"name": "X1 Testnet",
+		"slug": "x1-testnet",
+		"family": "X1",
+		"network": "testnet",
+		"kind": "solochain",
+		"relay": null,
+		"explorers": [],
+		"rpc": [{ "url": "wss://solochain-testnet.xode.net" }]
+	},
+	{
+		"name": "X1 Devnet",
+		"slug": "x1-devnet",
+		"family": "X1",
+		"network": "devnet",
+		"kind": "solochain",
+		"relay": null,
+		"explorers": [],
+		"rpc": [{ "url": "https://solochain-dev.xode.net" }]
+	}
+]
