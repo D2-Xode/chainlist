@@ -6,6 +6,8 @@ export interface RpcEntry {
 	url: string;
 	label?: string;
 	archive?: boolean;
+	/** Defaults to "substrate". "eth" = Ethereum JSON-RPC endpoint. */
+	type?: 'substrate' | 'eth';
 }
 
 export interface Explorer {

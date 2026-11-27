@@ -15,6 +15,7 @@
 		url: string;
 		label?: string;
 		archive?: boolean;
+		type?: 'substrate' | 'eth';
 		result: ProbeResult | null;
 		checking: boolean;
 	};
@@ -51,7 +52,14 @@
 			: rows
 	);
 
-	const bestUrl = $derived(view.find((r) => score(r) === 'good')?.url ?? chain.rpc[0].url);
+	const isEth = (r: { type?: string }) => r.type === 'eth';
+	const substrateRpcs = $derived(chain.rpc.filter((r) => !isEth(r)));
+	const hasEth = $derived(chain.rpc.some(isEth));
+	const evmChainId = $derived(rows.find((r) => isEth(r) && r.result?.evmChainId != null)?.result?.evmChainId ?? null);
+
+	const bestUrl = $derived(
+		view.find((r) => !isEth(r) && score(r) === 'good')?.url ?? substrateRpcs[0]?.url ?? chain.rpc[0].url
+	);
 
 	const facts = $derived<[string, string | null][]>([
 		[
@@ -68,8 +76,42 @@
 		['Decimals', info ? String(info.tokenDecimals) : null],
 		['SS58 Prefix', info ? String(info.ss58) : null],
 		['Runtime', info ? `${info.specName} v${info.specVersion}` : null],
-		['Relay', chain.relay ?? '—']
+		['Relay', chain.relay ?? '—'],
+		...(hasEth
+			? [['EVM Chain ID', evmChainId != null ? `${evmChainId} (0x${evmChainId.toString(16)})` : null] as [string, string | null]]
+			: [])
 	]);
+
+	let walletMsg = $state<string | null>(null);
+
+	async function addToWallet(url: string, chainId: number | null | undefined) {
+		const eth = (window as unknown as { ethereum?: { request: (a: unknown) => Promise<unknown> } }).ethereum;
+		if (!eth) {
+			walletMsg = 'No EVM wallet found. Install MetaMask or a similar browser wallet.';
+			return;
+		}
+		if (chainId == null) {
+			walletMsg = 'This endpoint has not reported its chain ID yet.';
+			return;
+		}
+		try {
+			await eth.request({
+				method: 'wallet_addEthereumChain',
+				params: [
+					{
+						chainId: `0x${chainId.toString(16)}`,
+						chainName: chain.name,
+						nativeCurrency: { name: info?.tokenSymbol ?? 'XON', symbol: info?.tokenSymbol ?? 'XON', decimals: 18 },
+						rpcUrls: [url],
+						...(chain.explorers.length ? { blockExplorerUrls: chain.explorers.map((e) => e.url) } : {})
+					}
+				]
+			});
+			walletMsg = null;
+		} catch (e) {
+			walletMsg = e instanceof Error ? e.message : 'Wallet request was rejected.';
+		}
+	}
 
 	async function check(i: number) {
 		const row = rows[i];
@@ -77,7 +119,7 @@
 		row.checking = true;
 		row.result = await probes[i].probe();
 		row.checking = false;
-		if (!info && infoState === 'idle' && !row.result.error) loadInfo(row.url);
+		if (!info && infoState === 'idle' && !row.result.error && !isEth(row)) loadInfo(row.url);
 	}
 
 	async function loadInfo(url: string) {
@@ -107,7 +149,7 @@
 
 	onMount(() => {
 		rows = chain.rpc.map((r) => ({ ...r, result: null, checking: false }));
-		probes = chain.rpc.map((r) => new RpcProbe(r.url));
+		probes = chain.rpc.map((r) => new RpcProbe(r.url, r.type));
 		checkAll();
 		timer = setInterval(() => !paused && checkAll(), INTERVAL);
 	});
@@ -255,6 +297,9 @@
 							<td class="px-4 py-3">
 								<div class="flex flex-wrap items-center gap-2">
 									<span class="font-mono text-[13px] break-all">{r.url}</span>
+									{#if isEth(r)}
+										<span class="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 uppercase dark:bg-sky-500/15 dark:text-sky-300" title="Ethereum JSON-RPC endpoint">ETH</span>
+									{/if}
 									{#if r.archive}
 										<span class="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700 uppercase dark:bg-violet-500/15 dark:text-violet-300">archive</span>
 									{/if}
@@ -284,7 +329,11 @@
 									<button type="button" onclick={() => copy(r.url)} class={pill}>
 										{copied === r.url ? 'Copied!' : 'Copy'}
 									</button>
-									<a href={appsUrl(r.url)} target="_blank" rel="noreferrer" class="{pill} whitespace-nowrap">Connect</a>
+									{#if isEth(r)}
+										<button type="button" onclick={() => addToWallet(r.url, r.result?.evmChainId)} class="{pill} whitespace-nowrap">Add to Wallet</button>
+									{:else}
+										<a href={appsUrl(r.url)} target="_blank" rel="noreferrer" class="{pill} whitespace-nowrap">Connect</a>
+									{/if}
 								</div>
 							</td>
 						</tr>
@@ -292,7 +341,11 @@
 				</tbody>
 			</table>
 		</div>
+		{#if walletMsg}
+			<p class="border-t border-gray-200 px-5 py-3 text-sm text-amber-600 dark:border-white/10">{walletMsg}</p>
+		{/if}
 		<p class="px-5 py-3 text-xs text-gray-500">
+			ETH endpoints speak Ethereum JSON-RPC and work with MetaMask and other EVM tools.
 			Checked from your browser every {INTERVAL / 1000}s with <code>@polkadot/api</code>. Green: in
 			sync and responsive. Amber: more than 3 blocks behind, slower than 1.5s, or syncing. Red:
 			unreachable.

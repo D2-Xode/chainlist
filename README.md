@@ -34,8 +34,13 @@ Edit [chains.json](chains.json) and open a pull request.
   "kind": "solochain",           // parachain | solochain
   "relay": null,                 // e.g. "Polkadot" for parachains
   "explorers": [{ "name": "…", "url": "https://…" }],
-  "rpc": [{ "url": "wss://…", "label": "optional", "archive": false }]
+  "rpc": [
+    { "url": "wss://…", "label": "optional", "archive": false },
+    { "url": "https://eth-rpc…", "type": "eth" }  // Ethereum JSON-RPC endpoint (ETH badge, "Add to Wallet")
+  ]
 }
 ```
+
+`type` defaults to `substrate`. An `eth` endpoint is checked with `eth_blockNumber`, `eth_chainId` and `net_peerCount` instead of the Substrate RPC methods.
 
 The chain name, token symbol, decimals, SS58 prefix, runtime version, genesis hash and Para ID are not stored in the file. The page reads them live from the first healthy endpoint.

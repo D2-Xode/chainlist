@@ -14,7 +14,8 @@
 			{ "url": "wss://rakson-rpc.xode.net", "label": "RakSon KOR RPC" },
 			{ "url": "wss://rakson-ceb-archive.xode.net", "label": "RakSon CEB Archive 01", "archive": true },
 			{ "url": "wss://polkadot-archive-rpcnode.staginglab.info", "label": "RakSon KOR Archive", "archive": true },
-			{ "url": "wss://rakson-archive.xode.net", "label": "RakSon KOR Archive", "archive": true }
+			{ "url": "wss://rakson-archive.xode.net", "label": "RakSon KOR Archive", "archive": true },
+			{ "url": "https://eth-rpc.xode.net", "label": "Ethereum JSON-RPC", "type": "eth" }
 		]
 	},
 	{

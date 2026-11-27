@@ -12,8 +12,12 @@ export interface ProbeResult {
 	latency: number | null;
 	peers: number | null;
 	syncing: boolean | null;
+	/** EVM chain ID, only for `eth` endpoints. */
+	evmChainId: number | null;
 	error: string | null;
 }
+
+export type RpcType = 'substrate' | 'eth';
 
 /** Keeps one connection open per endpoint and re-checks it on demand. */
 export class RpcProbe {
@@ -21,9 +25,11 @@ export class RpcProbe {
 	#connecting: Promise<Provider> | null = null;
 
 	url: string;
+	type: RpcType;
 
-	constructor(url: string) {
+	constructor(url: string, type: RpcType = 'substrate') {
 		this.url = url;
+		this.type = type;
 	}
 
 	async #connect(): Promise<Provider> {
@@ -56,6 +62,7 @@ export class RpcProbe {
 	async probe(): Promise<ProbeResult> {
 		try {
 			const p = await this.#connect();
+			if (this.type === 'eth') return await this.#probeEth(p);
 			const t0 = performance.now();
 			const header = await withTimeout(p.send<{ number: string }>('chain_getHeader', []), 10_000);
 			const latency = (performance.now() - t0) / 1000;
@@ -77,6 +84,7 @@ export class RpcProbe {
 				latency,
 				peers: health?.peers ?? null,
 				syncing: health?.isSyncing ?? null,
+				evmChainId: null,
 				error: null
 			};
 		} catch (e) {
@@ -87,9 +95,33 @@ export class RpcProbe {
 				latency: null,
 				peers: null,
 				syncing: null,
+				evmChainId: null,
 				error: e instanceof Error ? e.message : String(e)
 			};
 		}
+	}
+
+	/** Ethereum JSON-RPC (e.g. pallet-revive eth-rpc), sent through the same polkadot provider. */
+	async #probeEth(p: Provider): Promise<ProbeResult> {
+		const hex = (v: string | null | undefined) => (v ? parseInt(v, 16) : null);
+		const t0 = performance.now();
+		const block = await withTimeout(p.send<string>('eth_blockNumber', []), 10_000);
+		const latency = (performance.now() - t0) / 1000;
+		const [fin, peers, chainId, syncing] = await Promise.all([
+			p.send<{ number: string } | null>('eth_getBlockByNumber', ['finalized', false]).catch(() => null),
+			p.send<string>('net_peerCount', []).catch(() => null),
+			p.send<string>('eth_chainId', []).catch(() => null),
+			p.send<unknown>('eth_syncing', []).catch(() => null)
+		]);
+		return {
+			height: hex(block),
+			finalized: hex(fin?.number),
+			latency,
+			peers: hex(peers),
+			syncing: syncing == null ? null : syncing !== false,
+			evmChainId: hex(chainId),
+			error: null
+		};
 	}
 
 	async disconnect() {
