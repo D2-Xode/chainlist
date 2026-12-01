@@ -28,7 +28,8 @@
 		"explorers": [],
 		"rpc": [
 			{ "url": "wss://devnet02.xode.net" },
-			{ "url": "wss://devnet01.xode.net" }
+			{ "url": "wss://devnet01.xode.net" },
+			{ "url": "wss://archive-dev.staginglab.info", "label": "Archive", "archive": true }
 		]
 	},
 	{
